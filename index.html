@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Cocktail Oracle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Noto+Serif+JP:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+      background: #09070c;
+      color: #f0e8d8;
+      min-height: 100vh;
+      overscroll-behavior: none;
+    }
+
+    /* ===== VIEWS ===== */
+    .view { width: 100%; }
+    .view.hidden { display: none !important; }
+
+    /* ===== HEADER ===== */
+    .app-header {
+      text-align: center;
+      padding: 32px 20px 16px;
+      background: linear-gradient(to bottom, rgba(9,7,12,1) 60%, transparent);
+    }
+    .app-header h1 {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: clamp(1.1rem, 4.5vw, 1.7rem);
+      color: #c8963c;
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 24px rgba(200,150,60,0.45);
+    }
+    .app-header .tagline {
+      font-size: 0.7rem;
+      color: rgba(240,232,216,0.35);
+      letter-spacing: 0.25em;
+      margin-top: 7px;
+    }
+
+    /* ===== TABLE ===== */
+    .table-area {
+      margin: 0 14px 4px;
+      min-height: 200px;
+      background:
+        radial-gradient(ellipse 85% 70% at 50% 50%,
+          #2e1f0b 0%, #1e1309 50%, #110d06 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(200,150,60,0.12);
+      box-shadow: inset 0 2px 20px rgba(0,0,0,0.5), 0 8px 32px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 22px 10px;
+    }
+
+    /* ===== CARD SLOTS ===== */
+    .card-slot {
+      flex: 1;
+      max-width: 112px;
+      aspect-ratio: 2.5 / 3.5;
+      border-radius: 10px;
+      position: relative;
+      overflow: visible;
+      transition: transform 0.3s ease;
+    }
+    .card-slot.empty {
+      border: 1.5px dashed rgba(200,150,60,0.18);
+      border-radius: 10px;
+    }
+    .card-slot.empty::before {
+      content: attr(data-num);
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 1.8rem;
+      color: rgba(200,150,60,0.1);
+    }
+
+    /* ===== PLAYING CARD ===== */
+    .playing-card {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      background: #f6f2ea;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 7px 6px;
+      box-shadow: 2px 5px 18px rgba(0,0,0,0.65);
+      animation: flipIn 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+    }
+    @keyframes flipIn {
+      from { opacity: 0; transform: perspective(400px) rotateY(-85deg) scale(0.85); }
+      to   { opacity: 1; transform: perspective(400px) rotateY(0deg)  scale(1); }
+    }
+
+    .card-corner { display: flex; flex-direction: column; line-height: 1; gap: 1px; }
+    .card-corner.bottom { transform: rotate(180deg); align-self: flex-end; }
+
+    .c-rank {
+      font-weight: 700;
+      font-size: clamp(0.7rem, 2.4vw, 1rem);
+      font-family: 'Cinzel Decorative', serif;
+      line-height: 1;
+    }
+    .c-suit { font-size: clamp(0.58rem, 1.9vw, 0.82rem); line-height: 1; }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 3px;
+      padding: 2px;
+    }
+    .c-name {
+      font-size: clamp(0.38rem, 1.4vw, 0.56rem);
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .c-kw {
+      font-size: clamp(0.44rem, 1.6vw, 0.62rem);
+      font-style: italic;
+      color: #666;
+    }
+
+    /* Suit colours */
+    .s-spade   .c-rank, .s-spade   .c-suit, .s-spade   .c-name { color: #1a1a1a; }
+    .s-club    .c-rank, .s-club    .c-suit, .s-club    .c-name { color: #1a1a1a; }
+    .s-heart   .c-rank, .s-heart   .c-suit, .s-heart   .c-name { color: #8b1515; }
+    .s-diamond .c-rank, .s-diamond .c-suit, .s-diamond .c-name { color: #8b1515; }
+    .s-joker   .c-rank, .s-joker   .c-suit, .s-joker   .c-name { color: #5a1a9a; }
+
+    /* ===== STATUS ===== */
+    .scan-status {
+      text-align: center;
+      padding: 10px 20px 6px;
+      font-size: 0.8rem;
+      color: rgba(240,232,216,0.45);
+      min-height: 34px;
+      letter-spacing: 0.04em;
+    }
+    .scan-status.active { color: #c8963c; }
+
+    /* ===== CAMERA ===== */
+    .camera-wrap {
+      display: none;
+      position: relative;
+      margin: 0 14px 10px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 4 / 3;
+      border: 1px solid rgba(200,150,60,0.28);
+      max-height: 260px;
+    }
+    .camera-wrap.show { display: block; }
+
+    #video { width: 100%; height: 100%; object-fit: cover; }
+    #qr-canvas { display: none; }
+
+    .vf {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .vf-box {
+      width: 52%; height: 52%;
+      border: 2px solid rgba(200,150,60,0.6);
+      border-radius: 10px;
+      position: relative;
+      transition: border-color 0.2s;
+    }
+    .vf-box.hit { border-color: #44ff88; }
+    .vf-corner {
+      position: absolute; width: 18px; height: 18px;
+      border-color: #c8963c; border-style: solid;
+    }
+    .vf-corner.tl { top:-2px; left:-2px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+    .vf-corner.br { bottom:-2px; right:-2px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+    .cam-hint {
+      position: absolute; bottom: 8px; left: 0; right: 0;
+      text-align: center; font-size: 0.68rem;
+      color: rgba(200,150,60,0.65);
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: block;
+      width: calc(100% - 28px);
+      margin: 6px auto;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 11px;
+      font-family: 'Noto Serif JP', serif;
+      font-size: 0.95rem;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      transition: all 0.18s ease;
+      max-width: 420px;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #b48028, #d8a84c, #b48028);
+      color: #180e00;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(200,150,60,0.28);
+    }
+    .btn-gold:hover:not(:disabled) {
+      background: linear-gradient(135deg, #c8963c, #e8b85c, #c8963c);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(200,150,60,0.42);
+    }
+    .btn-gold:disabled {
+      background: linear-gradient(135deg, #382818, #483820);
+      color: rgba(255,255,255,0.22);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .btn-outline {
+      background: transparent;
+      color: rgba(200,150,60,0.75);
+      border: 1px solid rgba(200,150,60,0.3);
+    }
+    .btn-outline:hover { background: rgba(200,150,60,0.07); border-color: rgba(200,150,60,0.5); }
+    .btn-ghost {
+      background: transparent;
+      color: rgba(240,232,216,0.35);
+      border: 1px solid rgba(240,232,216,0.1);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.04); }
+
+    /* ===== RESULT MODAL ===== */
+    .modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.88);
+      display: flex; align-items: flex-end; justify-content: center;
+      z-index: 50;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .modal-bg.hidden { display: none; }
+
+    .result-sheet {
+      background: linear-gradient(165deg, #1f1508 0%, #100c06 100%);
+      border-top: 1px solid rgba(200,150,60,0.32);
+      border-left: 1px solid rgba(200,150,60,0.08);
+      border-right: 1px solid rgba(200,150,60,0.08);
+      border-radius: 22px 22px 0 0;
+      width: 100%;
+      max-width: 520px;
+      padding: 36px 24px 56px;
+      animation: slideUp 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(60%); opacity: 0; }
+      to   { transform: translateY(0);   opacity: 1; }
+    }
+
+    .res-eyebrow {
+      text-align: center;
+      font-size: 0.62rem;
+      letter-spacing: 0.35em;
+      color: rgba(200,150,60,0.5);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .res-name {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: clamp(1.5rem, 6vw, 2.6rem);
+      text-align: center;
+      color: #c8963c;
+      text-shadow: 0 2px 32px rgba(200,150,60,0.45);
+      margin-bottom: 20px;
+      line-height: 1.25;
+    }
+    .res-divider {
+      width: 56px; height: 1px;
+      background: rgba(200,150,60,0.28);
+      margin: 0 auto 20px;
+    }
+    .res-reading {
+      font-size: 0.88rem;
+      line-height: 2;
+      text-align: center;
+      color: rgba(240,232,216,0.82);
+      font-style: italic;
+      padding: 0 6px;
+      margin-bottom: 24px;
+      white-space: pre-line;
+    }
+    .res-cards {
+      display: flex; gap: 8px;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+    .res-mini { width: 72px; aspect-ratio: 2.5/3.5; flex-shrink: 0; }
+
+    .share-box {
+      display: none;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(200,150,60,0.18);
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-size: 0.7rem;
+      color: rgba(240,232,216,0.5);
+      word-break: break-all;
+      margin-bottom: 10px;
+      text-align: center;
+      white-space: pre-line;
+    }
+
+    /* ===== GIFT VIEW ===== */
+    #share-view {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px 60px;
+      background: radial-gradient(ellipse at 50% 15%, #231708 0%, #09070c 65%);
+    }
+
+    .gift-eyebrow {
+      font-size: 0.62rem;
+      letter-spacing: 0.42em;
+      color: rgba(200,150,60,0.55);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .gift-name {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: clamp(1.9rem, 7.5vw, 3.2rem);
+      color: #c8963c;
+      text-align: center;
+      text-shadow: 0 2px 44px rgba(200,150,60,0.5);
+      margin-bottom: 24px;
+      line-height: 1.2;
+    }
+    .gift-divider {
+      width: 80px; height: 1px;
+      background: linear-gradient(to right, transparent, rgba(200,150,60,0.4), transparent);
+      margin: 0 auto 24px;
+    }
+    .gift-reading {
+      font-size: 0.88rem;
+      line-height: 2;
+      text-align: center;
+      color: rgba(240,232,216,0.78);
+      font-style: italic;
+      padding: 0 8px;
+      margin-bottom: 30px;
+      max-width: 360px;
+      white-space: pre-line;
+    }
+    .gift-cards {
+      display: flex; gap: 10px;
+      justify-content: center;
+      margin-bottom: 38px;
+    }
+    .gift-mini { width: 82px; aspect-ratio: 2.5/3.5; flex-shrink: 0; }
+
+    /* ===== MISC ===== */
+    .spacer { height: env(safe-area-inset-bottom, 24px); }
+    .inst {
+      text-align: center;
+      font-size: 0.7rem;
+      color: rgba(240,232,216,0.25);
+      padding: 10px 20px 20px;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============ MAIN VIEW ============ -->
+<div id="main-view" class="view">
+
+  <div class="app-header">
+    <h1>Cocktail Oracle</h1>
+    <p class="tagline">カードに想いを込めて、カクテルを読む</p>
+  </div>
+
+  <div class="table-area" id="table">
+    <div class="card-slot empty" id="slot-0" data-num="1"></div>
+    <div class="card-slot empty" id="slot-1" data-num="2"></div>
+    <div class="card-slot empty" id="slot-2" data-num="3"></div>
+  </div>
+
+  <p class="scan-status" id="status">カードのQRコードをスキャンしてください</p>
+
+  <div class="camera-wrap" id="cam-wrap">
+    <video id="video" playsinline autoplay muted></video>
+    <canvas id="qr-canvas"></canvas>
+    <div class="vf">
+      <div class="vf-box" id="vf-box">
+        <div class="vf-corner tl"></div>
+        <div class="vf-corner br"></div>
+      </div>
+    </div>
+    <p class="cam-hint">QRコードを枠に合わせてください</p>
+  </div>
+
+  <button class="btn btn-outline" id="scan-btn" onclick="toggleCamera()">📷 QRスキャン開始</button>
+  <button class="btn btn-gold" id="brew-btn" onclick="showResult()" disabled>🍸 カクテルを作る</button>
+  <button class="btn btn-ghost" id="reset-btn" onclick="resetAll()" style="display:none">リセット</button>
+
+  <p class="inst">カードを3枚引いてQRを読み取ると<br>あなただけのカクテルが生まれます</p>
+  <div class="spacer"></div>
+</div>
+
+<!-- ============ RESULT MODAL ============ -->
+<div class="modal-bg hidden" id="result-modal">
+  <div class="result-sheet">
+    <p class="res-eyebrow" id="res-eyebrow">Your Cocktail</p>
+    <h2 class="res-name" id="res-name"></h2>
+    <div class="res-divider"></div>
+    <p class="res-reading" id="res-reading"></p>
+    <div class="res-cards" id="res-cards"></div>
+    <div class="share-box" id="share-box"></div>
+    <button class="btn btn-gold" onclick="shareResult()">🍸 相手に渡す</button>
+    <button class="btn btn-ghost" onclick="closeModal()" style="margin-top:4px">戻る</button>
+  </div>
+</div>
+
+<!-- ============ GIFT / SHARE VIEW ============ -->
+<div id="share-view" class="view hidden">
+  <p class="gift-eyebrow">あなたへのカクテル</p>
+  <h2 class="gift-name" id="gift-name"></h2>
+  <div class="gift-divider"></div>
+  <p class="gift-reading" id="gift-reading"></p>
+  <div class="gift-cards" id="gift-cards"></div>
+  <button class="btn btn-outline" onclick="goToOracle()" style="max-width:300px">自分でも占ってみる →</button>
+  <div class="spacer"></div>
+</div>
+
+<!-- jsQR -->
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+// ════════════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════════════
+const SYM = { spade:'♠', heart:'♥', club:'♣', diamond:'♦', joker:'★' };
+
+const CARDS = {
+  // ♠ ベースのお酒
+  "SA" :{ name:"ウォッカ",             kw:"余白",     suit:"spade",   rank:"A"  },
+  "S2" :{ name:"ロンドン・ドライ・ジン",kw:"好奇心",   suit:"spade",   rank:"2"  },
+  "S3" :{ name:"ホワイトラム",          kw:"自由",     suit:"spade",   rank:"3"  },
+  "S4" :{ name:"ゴールドラム",          kw:"実り",     suit:"spade",   rank:"4"  },
+  "S5" :{ name:"ダークラム",            kw:"奥行き",   suit:"spade",   rank:"5"  },
+  "S6" :{ name:"ブランコテキーラ",      kw:"大胆さ",   suit:"spade",   rank:"6"  },
+  "S7" :{ name:"メスカル",              kw:"個性",     suit:"spade",   rank:"7"  },
+  "S8" :{ name:"バーボン",              kw:"自信",     suit:"spade",   rank:"8"  },
+  "S9" :{ name:"ライウイスキー",        kw:"率直さ",   suit:"spade",   rank:"9"  },
+  "S10":{ name:"ブレンデッド・スコッチ", kw:"調和",    suit:"spade",   rank:"10" },
+  "SJ" :{ name:"コニャック",            kw:"成熟",     suit:"spade",   rank:"J"  },
+  "SQ" :{ name:"スパークリングワイン",  kw:"祝福",     suit:"spade",   rank:"Q"  },
+  "SK" :{ name:"白ワイン",              kw:"柔軟さ",   suit:"spade",   rank:"K"  },
+  // ♥ 味を足すお酒
+  "HA" :{ name:"トリプルセック",             kw:"本音",    suit:"heart",   rank:"A"  },
+  "H2" :{ name:"ブルーキュラソー",           kw:"非日常",  suit:"heart",   rank:"2"  },
+  "H3" :{ name:"ピーチリキュール",           kw:"親しみ",  suit:"heart",   rank:"3"  },
+  "H4" :{ name:"カシスリキュール",           kw:"余韻",    suit:"heart",   rank:"4"  },
+  "H5" :{ name:"アマレット",                 kw:"記憶",    suit:"heart",   rank:"5"  },
+  "H6" :{ name:"コーヒーリキュール",         kw:"集中",    suit:"heart",   rank:"6"  },
+  "H7" :{ name:"エルダーフラワーリキュール", kw:"縁",      suit:"heart",   rank:"7"  },
+  "H8" :{ name:"ココナッツリキュール",       kw:"休息",    suit:"heart",   rank:"8"  },
+  "H9" :{ name:"マラスキーノ",               kw:"和解",    suit:"heart",   rank:"9"  },
+  "H10":{ name:"カンパリ",                   kw:"受容",    suit:"heart",   rank:"10" },
+  "HJ" :{ name:"アペロール",                 kw:"社交",    suit:"heart",   rank:"J"  },
+  "HQ" :{ name:"スイートベルモット",         kw:"結びつき",suit:"heart",   rank:"Q"  },
+  "HK" :{ name:"ドライベルモット",           kw:"洗練",    suit:"heart",   rank:"K"  },
+  // ♣ 割り材
+  "CA" :{ name:"炭酸水",             kw:"解放",    suit:"club",    rank:"A"  },
+  "C2" :{ name:"トニックウォーター", kw:"刺激",    suit:"club",    rank:"2"  },
+  "C3" :{ name:"ジンジャーエール",   kw:"後押し",  suit:"club",    rank:"3"  },
+  "C4" :{ name:"ジンジャービール",   kw:"勢い",    suit:"club",    rank:"4"  },
+  "C5" :{ name:"コーラ",             kw:"気楽さ",  suit:"club",    rank:"5"  },
+  "C6" :{ name:"オレンジジュース",   kw:"明るさ",  suit:"club",    rank:"6"  },
+  "C7" :{ name:"グレープフルーツジュース", kw:"刷新", suit:"club",  rank:"7"  },
+  "C8" :{ name:"パイナップルジュース",     kw:"高揚", suit:"club",  rank:"8"  },
+  "C9" :{ name:"クランベリージュース",     kw:"境界線",suit:"club", rank:"9"  },
+  "C10":{ name:"トマトジュース",     kw:"安定",    suit:"club",    rank:"10" },
+  "CJ" :{ name:"ミルク",             kw:"安心",    suit:"club",    rank:"J"  },
+  "CQ" :{ name:"冷たいコーヒー",     kw:"覚醒",    suit:"club",    rank:"Q"  },
+  "CK" :{ name:"烏龍茶",             kw:"間合い",  suit:"club",    rank:"K"  },
+  // ♦ 香り・仕上げ
+  "DA" :{ name:"レモン",             kw:"決断",     suit:"diamond", rank:"A"  },
+  "D2" :{ name:"ライム",             kw:"方向転換", suit:"diamond", rank:"2"  },
+  "D3" :{ name:"ミント",             kw:"気分転換", suit:"diamond", rank:"3"  },
+  "D4" :{ name:"オレンジピール",     kw:"視点",     suit:"diamond", rank:"4"  },
+  "D5" :{ name:"砂糖・シロップ",     kw:"配慮",     suit:"diamond", rank:"5"  },
+  "D6" :{ name:"はちみつ",           kw:"いたわり", suit:"diamond", rank:"6"  },
+  "D7" :{ name:"グレナデンシロップ", kw:"希望",     suit:"diamond", rank:"7"  },
+  "D8" :{ name:"アンゴスチュラ・ビターズ", kw:"経験",suit:"diamond", rank:"8"  },
+  "D9" :{ name:"塩",                 kw:"輪郭",     suit:"diamond", rank:"9"  },
+  "D10":{ name:"きゅうり",           kw:"平静",     suit:"diamond", rank:"10" },
+  "DJ" :{ name:"カクテルチェリー",   kw:"ご褒美",   suit:"diamond", rank:"J"  },
+  "DQ" :{ name:"バジル",             kw:"ひらめき", suit:"diamond", rank:"Q"  },
+  "DK" :{ name:"黒こしょう",         kw:"主張",     suit:"diamond", rank:"K"  },
+  // Jokers
+  "JK1":{ name:"ジョーカー",         kw:"運命",     suit:"joker",   rank:"★"  },
+  "JK2":{ name:"ジョーカー",         kw:"逆転",     suit:"joker",   rank:"★"  },
+};
+
+// 3-card recipes (order doesn't matter — sorted for lookup)
+const RECIPES = [
+  { ids:["SA","C4","D2"],  name:"モスコミュール",
+    reading:"余白 × 勢い × 方向転換\n\n予定が空いたら、気になっていた方へ動いてみる。" },
+  { ids:["S3","D2","D5"],  name:"ダイキリ",
+    reading:"自由 × 方向転換 × 配慮\n\n行き先は自分で選ぶ。伝え方にはひとさじの優しさを。" },
+  { ids:["S6","HA","D2"],  name:"マルガリータ",
+    reading:"大胆さ × 本音 × 方向転換\n\n遠慮していた一言が、流れを変える。" },
+  { ids:["SJ","HA","DA"],  name:"サイドカー",
+    reading:"成熟 × 本音 × 決断\n\n積み重ねた経験を信じて、曖昧なことに答えを出す。" },
+  { ids:["S2","H10","HQ"], name:"ネグローニ",
+    reading:"好奇心 × 受容 × 結びつき\n\n苦手だと思っていた相手にも、知ってみたい面がある。" },
+  { ids:["S9","HQ","D8"],  name:"マンハッタン",
+    reading:"率直さ × 結びつき × 経験\n\n過去に言えなかったことを、今の言葉で伝える。" },
+  { ids:["SQ","HJ","CA"],  name:"アペロール・スプリッツ",
+    reading:"祝福 × 社交 × 解放\n\n何かを成し遂げるまで待たず、今ある喜びを誰かと分け合う。" },
+  { ids:["SA","H6","CJ"],  name:"ホワイト・ルシアン",
+    reading:"余白 × 集中 × 安心\n\n落ち着ける場所で、一つだけ取りかかってみる。" },
+  { ids:["S6","C6","D7"],  name:"テキーラ・サンライズ",
+    reading:"大胆さ × 明るさ × 希望\n\n気分が変わるのを待たず、小さく動いて朝を迎える。" },
+  { ids:["H3","C6","D7"],  name:"ファジーネーブル",
+    reading:"親しみ × 明るさ × 希望\n\n気になっている人に、気軽な一言を送ってみる。" },
+  { ids:["S3","C5","D2"],  name:"キューバ・リブレ",
+    reading:"自由 × 気楽さ × 方向転換\n\n身軽さを活かして、自分らしく流れを変えていく。" },
+  { ids:["S6","C5","D2"],  name:"バタンガ",
+    reading:"大胆さ × 気楽さ × 方向転換\n\n思い切って流れを変える。大胆に、でも気楽に。" },
+  { ids:["S2","C2","D2"],  name:"ジン・トニック",
+    reading:"好奇心 × 刺激 × 方向転換\n\n見知らぬ刺激を受け入れながら、新しい方向へ踏み出す。" },
+  { ids:["S8","D5","D8"],  name:"オールド・ファッションド",
+    reading:"自信 × 配慮 × 経験\n\n積み重ねた経験と、ひとさじの配慮を加えて進む。" },
+  { ids:["S2","CA","DA"],  name:"ジン・ソーダ",
+    reading:"好奇心 × 解放 × 決断\n\n重く考えていたことを手放して、自分の選択を信じる。" },
+  { ids:["SA","C2","DA"],  name:"ウォッカ・トニック",
+    reading:"余白 × 刺激 × 決断\n\n空いたスペースに、ひとつの刺激が答えをくれる。" },
+];
+
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+let selectedCards = [];
+let scanning = false;
+let stream = null;
+let raf = null;
+const cooldowns = {};
+const COOLDOWN = 2500;
+
+// ════════════════════════════════════════════════
+//  RECIPE LOOKUP
+// ════════════════════════════════════════════════
+function findRecipe(ids) {
+  if (ids.length < 3) return null;
+  const sorted = [...ids].sort().join(',');
+
+  // Exact 3-card match
+  for (const r of RECIPES) {
+    if ([...r.ids].sort().join(',') === sorted) return r;
+  }
+
+  // Joker wildcard: replace joker with any ingredient that completes a recipe
+  const hasJoker = ids.some(id => id.startsWith('JK'));
+  if (hasJoker) {
+    const nonJoker = ids.filter(id => !id.startsWith('JK'));
+    for (const r of RECIPES) {
+      if (nonJoker.every(id => r.ids.includes(id))) {
+        return {
+          name: r.name + ' ★',
+          reading: '運命の一枚が加わり、流れが動き出す。\n\n' + r.reading
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function buildOriginalReading(ids) {
+  const lines = ids.map(id => `${CARDS[id].kw} ― ${CARDS[id].name}`).join('\n');
+  const names = ids.map(id => CARDS[id].name).join('と');
+  return lines + '\n\n' + names + 'が出会う、あなただけのカクテル。\n3つのキーワードが、今の問いに答えを示しています。';
+}
+
+// ════════════════════════════════════════════════
+//  CARD HTML
+// ════════════════════════════════════════════════
+function cardHTML(id) {
+  const c = CARDS[id];
+  const s = SYM[c.suit];
+  return `
+    <div class="playing-card s-${c.suit}">
+      <div class="card-corner">
+        <div class="c-rank">${c.rank}</div>
+        <div class="c-suit">${s}</div>
+      </div>
+      <div class="card-body">
+        <div class="c-name">${c.name}</div>
+        <div class="c-kw">${c.kw}</div>
+      </div>
+      <div class="card-corner bottom">
+        <div class="c-rank">${c.rank}</div>
+        <div class="c-suit">${s}</div>
+      </div>
+    </div>`;
+}
+
+function placeCard(index, id) {
+  const slot = document.getElementById('slot-' + index);
+  slot.classList.remove('empty');
+  slot.innerHTML = cardHTML(id);
+  flashVF();
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+
+function flashVF() {
+  const vf = document.getElementById('vf-box');
+  if (!vf) return;
+  vf.classList.add('hit');
+  setTimeout(() => vf.classList.remove('hit'), 300);
+}
+
+// ════════════════════════════════════════════════
+//  CAMERA / QR SCANNING
+// ════════════════════════════════════════════════
+async function toggleCamera() {
+  scanning ? stopCamera() : await startCamera();
+}
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }
+    });
+    document.getElementById('video').srcObject = stream;
+    document.getElementById('cam-wrap').classList.add('show');
+    document.getElementById('scan-btn').textContent = '⏹ スキャン停止';
+    setStatus('QRコードを読み取り中…', true);
+    scanning = true;
+    raf = requestAnimationFrame(scanLoop);
+  } catch (e) {
+    alert('カメラへのアクセスを許可してください。\n※HTTPS接続が必要です（localhost は OK）');
+  }
+}
+
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (raf) { cancelAnimationFrame(raf); raf = null; }
+  document.getElementById('cam-wrap').classList.remove('show');
+  document.getElementById('scan-btn').textContent = '📷 QRスキャン開始';
+  scanning = false;
+  updateStatus();
+}
+
+function scanLoop() {
+  if (!scanning) return;
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('qr-canvas');
+  if (video.readyState < 2) { raf = requestAnimationFrame(scanLoop); return; }
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0);
+
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const qr = jsQR(img.data, img.width, img.height);
+
+  if (qr) {
+    const raw = qr.data.trim();
+    // Accept "COCKTAIL:SA" or plain "SA"
+    const id = raw.startsWith('COCKTAIL:') ? raw.slice(9) : raw;
+    if (CARDS[id]) handleScanned(id);
+  }
+
+  raf = requestAnimationFrame(scanLoop);
+}
+
+function handleScanned(id) {
+  const now = Date.now();
+  if ((cooldowns[id] || 0) + COOLDOWN > now) return;
+  if (selectedCards.includes(id)) return;
+  if (selectedCards.length >= 3) return;
+
+  cooldowns[id] = now;
+  selectedCards.push(id);
+  placeCard(selectedCards.length - 1, id);
+
+  if (selectedCards.length >= 3) stopCamera();
+
+  document.getElementById('brew-btn').disabled = false;
+  document.getElementById('reset-btn').style.display = 'block';
+  updateStatus();
+}
+
+function setStatus(msg, active = false) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = 'scan-status' + (active ? ' active' : '');
+}
+
+function updateStatus() {
+  const n = selectedCards.length;
+  if (n === 0)      setStatus('カードのQRコードをスキャンしてください');
+  else if (n === 1) setStatus('1枚目を読み取りました。残り2枚');
+  else if (n === 2) setStatus('2枚目を読み取りました。残り1枚');
+  else              setStatus('3枚のカードが揃いました ✨');
+}
+
+// ════════════════════════════════════════════════
+//  RESULT
+// ════════════════════════════════════════════════
+function showResult() {
+  const recipe = findRecipe(selectedCards);
+  const isKnown = !!recipe;
+  const name    = isKnown ? recipe.name : 'カクテル';
+  const reading = isKnown ? recipe.reading : buildOriginalReading(selectedCards);
+
+  document.getElementById('res-eyebrow').textContent = isKnown ? 'Your Cocktail' : 'Original Cocktail';
+  document.getElementById('res-name').textContent = name;
+  document.getElementById('res-reading').textContent = reading;
+  document.getElementById('res-cards').innerHTML =
+    selectedCards.map(id => `<div class="res-mini">${cardHTML(id)}</div>`).join('');
+  document.getElementById('share-box').style.display = 'none';
+  document.getElementById('result-modal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('result-modal').classList.add('hidden');
+}
+
+function shareResult() {
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.searchParams.set('s', selectedCards.join(','));
+  const shareUrl = url.toString();
+
+  if (navigator.share) {
+    navigator.share({
+      title: 'Cocktail Oracle 🍸',
+      text: 'あなたへのカクテルが届きました',
+      url: shareUrl,
+    }).catch(() => showShareBox(shareUrl));
+  } else {
+    showShareBox(shareUrl);
+  }
+}
+
+function showShareBox(url) {
+  const box = document.getElementById('share-box');
+  box.style.display = 'block';
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url)
+      .then(() => { box.textContent = '✓ URLをコピーしました！\n' + url; })
+      .catch(() => { box.textContent = url; });
+  } else {
+    box.textContent = url;
+  }
+}
+
+// ════════════════════════════════════════════════
+//  RESET
+// ════════════════════════════════════════════════
+function resetAll() {
+  selectedCards = [];
+  for (let i = 0; i < 3; i++) {
+    const s = document.getElementById('slot-' + i);
+    s.classList.add('empty');
+    s.innerHTML = '';
+  }
+  document.getElementById('brew-btn').disabled = true;
+  document.getElementById('reset-btn').style.display = 'none';
+  closeModal();
+  updateStatus();
+}
+
+// ════════════════════════════════════════════════
+//  SHARE / GIFT VIEW
+// ════════════════════════════════════════════════
+function goToOracle() {
+  window.location.href = window.location.pathname;
+}
+
+function initShareView() {
+  const params = new URLSearchParams(window.location.search);
+  const s = params.get('s');
+  if (!s) return;
+
+  const ids = s.split(',').filter(id => CARDS[id]);
+  if (ids.length === 0) return;
+
+  document.getElementById('main-view').classList.add('hidden');
+  document.getElementById('share-view').classList.remove('hidden');
+
+  const recipe  = findRecipe(ids);
+  const name    = recipe ? recipe.name : 'カクテル';
+  const reading = recipe ? recipe.reading : buildOriginalReading(ids);
+
+  document.getElementById('gift-name').textContent = name;
+  document.getElementById('gift-reading').textContent = reading;
+  document.getElementById('gift-cards').innerHTML =
+    ids.map(id => `<div class="gift-mini">${cardHTML(id)}</div>`).join('');
+}
+
+// ════════════════════════════════════════════════
+//  DEMO MODE  (?demo=1 で 3枚自動スキャン)
+// ════════════════════════════════════════════════
+function initDemo() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('demo') !== '1') return;
+  const testCards = ['SA', 'C4', 'D2'];
+  testCards.forEach((id, i) => {
+    setTimeout(() => handleScanned(id), 600 + i * 700);
+  });
+}
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  initShareView();
+  initDemo();
+});
+</script>
+</body>
+</html>
