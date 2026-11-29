@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QRコード印刷シート — Cocktail Oracle</title>
+  <style>
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.3rem;
+      margin-bottom: 6px;
+      color: #333;
+    }
+    .note {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #777;
+      margin-bottom: 20px;
+    }
+    .print-btn {
+      display: block;
+      margin: 0 auto 24px;
+      padding: 10px 32px;
+      background: #c8963c;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .print-btn:hover { background: #a87830; }
+
+    /* ---- SUIT SECTION ---- */
+    .suit-section { margin-bottom: 28px; }
+    .suit-title {
+      font-size: 0.85rem;
+      font-weight: bold;
+      padding: 4px 10px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+    .suit-spade   .suit-title { background: #1a1a1a; color: #fff; }
+    .suit-heart   .suit-title { background: #8b1515; color: #fff; }
+    .suit-club    .suit-title { background: #2a3a1a; color: #fff; }
+    .suit-diamond .suit-title { background: #6a3010; color: #fff; }
+
+    /* ---- CARD GRID ---- */
+    .card-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* ---- CARD TILE ---- */
+    .card-tile {
+      width: 100px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: #fff;
+      padding: 6px;
+      text-align: center;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .card-tile .qr-box {
+      width: 86px;
+      height: 86px;
+      margin: 0 auto 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card-tile .qr-box canvas,
+    .card-tile .qr-box img {
+      width: 86px !important;
+      height: 86px !important;
+    }
+    .card-tile .c-id {
+      font-size: 0.7rem;
+      font-weight: bold;
+      color: #555;
+      line-height: 1.2;
+    }
+    .card-tile .c-name {
+      font-size: 0.6rem;
+      color: #333;
+      line-height: 1.4;
+      margin-top: 2px;
+    }
+    .card-tile .c-kw {
+      font-size: 0.58rem;
+      color: #888;
+      font-style: italic;
+    }
+
+    /* ---- PRINT ---- */
+    @media print {
+      body { background: #fff; padding: 8mm; }
+      .print-btn { display: none; }
+      h1 { font-size: 1rem; }
+      .note { font-size: 0.65rem; }
+      .suit-section { margin-bottom: 14px; }
+      .card-grid { gap: 5px; }
+      .card-tile {
+        width: 88px;
+        padding: 4px;
+      }
+      .card-tile .qr-box { width: 76px; height: 76px; }
+      .card-tile .qr-box canvas,
+      .card-tile .qr-box img { width: 76px !important; height: 76px !important; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>🍸 Cocktail Oracle — QRコード印刷シート</h1>
+<p class="note">新材料版・52枚。各カードをハサミで切って物理カードに貼り付けてください。<br>
+QRコードの内容: <code>COCKTAIL:[カードID]</code></p>
+<button class="print-btn" onclick="window.print()">🖨 印刷する</button>
+
+<div id="sheets"></div>
+
+<!-- QRCode.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const SUITS = [
+  {
+    id: "spade", label: "♠ メインのお酒",
+    cards: [
+      { id: "SA", rank: "A", name: "ジン", kw: "好奇心" },
+      { id: "S2", rank: "2", name: "ウォッカ", kw: "余白" },
+      { id: "S3", rank: "3", name: "ホワイトラム", kw: "自由" },
+      { id: "S4", rank: "4", name: "ダークラム", kw: "奥行き" },
+      { id: "S5", rank: "5", name: "テキーラ", kw: "大胆さ" },
+      { id: "S6", rank: "6", name: "メスカル", kw: "個性" },
+      { id: "S7", rank: "7", name: "白ワイン", kw: "柔軟さ" },
+      { id: "S8", rank: "8", name: "赤ワイン", kw: "深まり" },
+      { id: "S9", rank: "9", name: "シャンパン", kw: "祝福" },
+      { id: "S10", rank: "10", name: "プロセッコ", kw: "祝福" },
+      { id: "SJ", rank: "J", name: "ブランデー", kw: "成熟" },
+      { id: "SQ", rank: "Q", name: "ウイスキー", kw: "率直さ" },
+      { id: "SK", rank: "K", name: "カシャッサ", kw: "素直さ" },
+    ],
+  },
+  {
+    id: "heart", label: "♥ サブのお酒",
+    cards: [
+      { id: "HA", rank: "A", name: "ドライベルモット", kw: "洗練" },
+      { id: "H2", rank: "2", name: "スイートベルモット", kw: "結びつき" },
+      { id: "H3", rank: "3", name: "カンパリ", kw: "受容" },
+      { id: "H4", rank: "4", name: "オレンジリキュール", kw: "本音" },
+      { id: "H5", rank: "5", name: "アンゴスチュラビターズ", kw: "経験" },
+      { id: "H6", rank: "6", name: "アマレット", kw: "記憶" },
+      { id: "H7", rank: "7", name: "コーヒーリキュール", kw: "集中" },
+      { id: "H8", rank: "8", name: "カカオリキュール", kw: "満足" },
+      { id: "H9", rank: "9", name: "グリーンミントリキュール", kw: "爽快" },
+      { id: "H10", rank: "10", name: "カシスリキュール", kw: "余韻" },
+      { id: "HJ", rank: "J", name: "アペロール", kw: "社交" },
+      { id: "HQ", rank: "Q", name: "マラスキーノリキュール", kw: "和解" },
+      { id: "HK", rank: "K", name: "シャルトリューズ", kw: "探究" },
+    ],
+  },
+  {
+    id: "diamond", label: "♦ 割り材・甘味など",
+    cards: [
+      { id: "DA", rank: "A", name: "トニックウォーター", kw: "刺激" },
+      { id: "D2", rank: "2", name: "ジンジャーエール", kw: "後押し" },
+      { id: "D3", rank: "3", name: "ジンジャービール", kw: "勢い" },
+      { id: "D4", rank: "4", name: "炭酸水", kw: "解放" },
+      { id: "D5", rank: "5", name: "砂糖", kw: "配慮" },
+      { id: "D6", rank: "6", name: "コーラ", kw: "気楽さ" },
+      { id: "D7", rank: "7", name: "グレナデンシロップ", kw: "希望" },
+      { id: "D8", rank: "8", name: "生クリーム", kw: "安心" },
+      { id: "D9", rank: "9", name: "エスプレッソ", kw: "覚醒" },
+      { id: "D10", rank: "10", name: "グレープフルーツソーダ", kw: "軽やかさ" },
+      { id: "DJ", rank: "J", name: "はちみつ", kw: "いたわり" },
+      { id: "DQ", rank: "Q", name: "卵白", kw: "やわらぎ" },
+      { id: "DK", rank: "K", name: "オルジェーシロップ", kw: "ぬくもり" },
+    ],
+  },
+  {
+    id: "club", label: "♣ 果物・香味など",
+    cards: [
+      { id: "CA", rank: "A", name: "ライム", kw: "方向転換" },
+      { id: "C2", rank: "2", name: "レモン", kw: "決断" },
+      { id: "C3", rank: "3", name: "オレンジ", kw: "明るさ" },
+      { id: "C4", rank: "4", name: "グレープフルーツ", kw: "刷新" },
+      { id: "C5", rank: "5", name: "パイナップル", kw: "高揚" },
+      { id: "C6", rank: "6", name: "桃", kw: "親しみ" },
+      { id: "C7", rank: "7", name: "クランベリー", kw: "境界線" },
+      { id: "C8", rank: "8", name: "ココナッツ", kw: "休息" },
+      { id: "C9", rank: "9", name: "トマト", kw: "安定" },
+      { id: "C10", rank: "10", name: "ミント", kw: "気分転換" },
+      { id: "CJ", rank: "J", name: "塩", kw: "輪郭" },
+      { id: "CQ", rank: "Q", name: "オリーブ", kw: "静けさ" },
+      { id: "CK", rank: "K", name: "きゅうり", kw: "平静" },
+    ],
+  },
+];
+
+const container = document.getElementById('sheets');
+
+SUITS.forEach(suit => {
+  const section = document.createElement('div');
+  section.className = `suit-section suit-${suit.id}`;
+
+  const title = document.createElement('div');
+  title.className = 'suit-title';
+  title.textContent = suit.label;
+  section.appendChild(title);
+
+  const grid = document.createElement('div');
+  grid.className = 'card-grid';
+
+  suit.cards.forEach(card => {
+    const tile = document.createElement('div');
+    tile.className = 'card-tile';
+
+    // QR box
+    const qrBox = document.createElement('div');
+    qrBox.className = 'qr-box';
+    qrBox.id = 'qr-' + card.id;
+    tile.appendChild(qrBox);
+
+    // Labels
+    tile.innerHTML += `
+      <div class="c-id">${card.rank}</div>
+      <div class="c-name">${card.name}</div>
+      <div class="c-kw">${card.kw}</div>
+    `;
+
+    grid.appendChild(tile);
+
+    // Generate QR code after DOM is ready
+    setTimeout(() => {
+      new QRCode(document.getElementById('qr-' + card.id), {
+        text: 'COCKTAIL:' + card.id,
+        width: 86,
+        height: 86,
+        colorDark: '#000000',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+    }, 0);
+  });
+
+  section.appendChild(grid);
+  container.appendChild(section);
+});
+</script>
+</body>
+</html>

@@ -139,7 +139,6 @@
     .s-club    .c-rank, .s-club    .c-suit, .s-club    .c-name { color: #1a1a1a; }
     .s-heart   .c-rank, .s-heart   .c-suit, .s-heart   .c-name { color: #8b1515; }
     .s-diamond .c-rank, .s-diamond .c-suit, .s-diamond .c-name { color: #8b1515; }
-    .s-joker   .c-rank, .s-joker   .c-suit, .s-joker   .c-name { color: #5a1a9a; }
 
     /* ===== STATUS ===== */
     .scan-status {
@@ -416,7 +415,7 @@
   <button class="btn btn-gold" id="brew-btn" onclick="showResult()" disabled>🍸 カクテルを作る</button>
   <button class="btn btn-ghost" id="reset-btn" onclick="resetAll()" style="display:none">リセット</button>
 
-  <p class="inst">カードを3枚引いてQRを読み取ると<br>あなただけのカクテルが生まれます</p>
+  <p class="inst">カードのQRを最大3枚読み取ると<br>あなただけのカクテルが生まれます</p>
   <div class="spacer"></div>
 </div>
 
@@ -451,110 +450,170 @@
 // ════════════════════════════════════════════════
 //  DATA
 // ════════════════════════════════════════════════
-const SYM = { spade:'♠', heart:'♥', club:'♣', diamond:'♦', joker:'★' };
+const SYM = { spade:'♠', heart:'♥', diamond:'♦', club:'♣' };
 
 const CARDS = {
-  // ♠ ベースのお酒
-  "SA" :{ name:"ウォッカ",             kw:"余白",     suit:"spade",   rank:"A"  },
-  "S2" :{ name:"ロンドン・ドライ・ジン",kw:"好奇心",   suit:"spade",   rank:"2"  },
-  "S3" :{ name:"ホワイトラム",          kw:"自由",     suit:"spade",   rank:"3"  },
-  "S4" :{ name:"ゴールドラム",          kw:"実り",     suit:"spade",   rank:"4"  },
-  "S5" :{ name:"ダークラム",            kw:"奥行き",   suit:"spade",   rank:"5"  },
-  "S6" :{ name:"ブランコテキーラ",      kw:"大胆さ",   suit:"spade",   rank:"6"  },
-  "S7" :{ name:"メスカル",              kw:"個性",     suit:"spade",   rank:"7"  },
-  "S8" :{ name:"バーボン",              kw:"自信",     suit:"spade",   rank:"8"  },
-  "S9" :{ name:"ライウイスキー",        kw:"率直さ",   suit:"spade",   rank:"9"  },
-  "S10":{ name:"ブレンデッド・スコッチ", kw:"調和",    suit:"spade",   rank:"10" },
-  "SJ" :{ name:"コニャック",            kw:"成熟",     suit:"spade",   rank:"J"  },
-  "SQ" :{ name:"スパークリングワイン",  kw:"祝福",     suit:"spade",   rank:"Q"  },
-  "SK" :{ name:"白ワイン",              kw:"柔軟さ",   suit:"spade",   rank:"K"  },
-  // ♥ 味を足すお酒
-  "HA" :{ name:"トリプルセック",             kw:"本音",    suit:"heart",   rank:"A"  },
-  "H2" :{ name:"ブルーキュラソー",           kw:"非日常",  suit:"heart",   rank:"2"  },
-  "H3" :{ name:"ピーチリキュール",           kw:"親しみ",  suit:"heart",   rank:"3"  },
-  "H4" :{ name:"カシスリキュール",           kw:"余韻",    suit:"heart",   rank:"4"  },
-  "H5" :{ name:"アマレット",                 kw:"記憶",    suit:"heart",   rank:"5"  },
-  "H6" :{ name:"コーヒーリキュール",         kw:"集中",    suit:"heart",   rank:"6"  },
-  "H7" :{ name:"エルダーフラワーリキュール", kw:"縁",      suit:"heart",   rank:"7"  },
-  "H8" :{ name:"ココナッツリキュール",       kw:"休息",    suit:"heart",   rank:"8"  },
-  "H9" :{ name:"マラスキーノ",               kw:"和解",    suit:"heart",   rank:"9"  },
-  "H10":{ name:"カンパリ",                   kw:"受容",    suit:"heart",   rank:"10" },
-  "HJ" :{ name:"アペロール",                 kw:"社交",    suit:"heart",   rank:"J"  },
-  "HQ" :{ name:"スイートベルモット",         kw:"結びつき",suit:"heart",   rank:"Q"  },
-  "HK" :{ name:"ドライベルモット",           kw:"洗練",    suit:"heart",   rank:"K"  },
-  // ♣ 割り材
-  "CA" :{ name:"炭酸水",             kw:"解放",    suit:"club",    rank:"A"  },
-  "C2" :{ name:"トニックウォーター", kw:"刺激",    suit:"club",    rank:"2"  },
-  "C3" :{ name:"ジンジャーエール",   kw:"後押し",  suit:"club",    rank:"3"  },
-  "C4" :{ name:"ジンジャービール",   kw:"勢い",    suit:"club",    rank:"4"  },
-  "C5" :{ name:"コーラ",             kw:"気楽さ",  suit:"club",    rank:"5"  },
-  "C6" :{ name:"オレンジジュース",   kw:"明るさ",  suit:"club",    rank:"6"  },
-  "C7" :{ name:"グレープフルーツジュース", kw:"刷新", suit:"club",  rank:"7"  },
-  "C8" :{ name:"パイナップルジュース",     kw:"高揚", suit:"club",  rank:"8"  },
-  "C9" :{ name:"クランベリージュース",     kw:"境界線",suit:"club", rank:"9"  },
-  "C10":{ name:"トマトジュース",     kw:"安定",    suit:"club",    rank:"10" },
-  "CJ" :{ name:"ミルク",             kw:"安心",    suit:"club",    rank:"J"  },
-  "CQ" :{ name:"冷たいコーヒー",     kw:"覚醒",    suit:"club",    rank:"Q"  },
-  "CK" :{ name:"烏龍茶",             kw:"間合い",  suit:"club",    rank:"K"  },
-  // ♦ 香り・仕上げ
-  "DA" :{ name:"レモン",             kw:"決断",     suit:"diamond", rank:"A"  },
-  "D2" :{ name:"ライム",             kw:"方向転換", suit:"diamond", rank:"2"  },
-  "D3" :{ name:"ミント",             kw:"気分転換", suit:"diamond", rank:"3"  },
-  "D4" :{ name:"オレンジピール",     kw:"視点",     suit:"diamond", rank:"4"  },
-  "D5" :{ name:"砂糖・シロップ",     kw:"配慮",     suit:"diamond", rank:"5"  },
-  "D6" :{ name:"はちみつ",           kw:"いたわり", suit:"diamond", rank:"6"  },
-  "D7" :{ name:"グレナデンシロップ", kw:"希望",     suit:"diamond", rank:"7"  },
-  "D8" :{ name:"アンゴスチュラ・ビターズ", kw:"経験",suit:"diamond", rank:"8"  },
-  "D9" :{ name:"塩",                 kw:"輪郭",     suit:"diamond", rank:"9"  },
-  "D10":{ name:"きゅうり",           kw:"平静",     suit:"diamond", rank:"10" },
-  "DJ" :{ name:"カクテルチェリー",   kw:"ご褒美",   suit:"diamond", rank:"J"  },
-  "DQ" :{ name:"バジル",             kw:"ひらめき", suit:"diamond", rank:"Q"  },
-  "DK" :{ name:"黒こしょう",         kw:"主張",     suit:"diamond", rank:"K"  },
-  // Jokers
-  "JK1":{ name:"ジョーカー",         kw:"運命",     suit:"joker",   rank:"★"  },
-  "JK2":{ name:"ジョーカー",         kw:"逆転",     suit:"joker",   rank:"★"  },
+  SA: { name: "ジン", kw: "好奇心", suit: "spade", rank: "A" },
+  S2: { name: "ウォッカ", kw: "余白", suit: "spade", rank: "2" },
+  S3: { name: "ホワイトラム", kw: "自由", suit: "spade", rank: "3" },
+  S4: { name: "ダークラム", kw: "奥行き", suit: "spade", rank: "4" },
+  S5: { name: "テキーラ", kw: "大胆さ", suit: "spade", rank: "5" },
+  S6: { name: "メスカル", kw: "個性", suit: "spade", rank: "6" },
+  S7: { name: "白ワイン", kw: "柔軟さ", suit: "spade", rank: "7" },
+  S8: { name: "赤ワイン", kw: "深まり", suit: "spade", rank: "8" },
+  S9: { name: "シャンパン", kw: "祝福", suit: "spade", rank: "9" },
+  S10: { name: "プロセッコ", kw: "祝福", suit: "spade", rank: "10" },
+  SJ: { name: "ブランデー", kw: "成熟", suit: "spade", rank: "J" },
+  SQ: { name: "ウイスキー", kw: "率直さ", suit: "spade", rank: "Q" },
+  SK: { name: "カシャッサ", kw: "素直さ", suit: "spade", rank: "K" },
+  HA: { name: "ドライベルモット", kw: "洗練", suit: "heart", rank: "A" },
+  H2: { name: "スイートベルモット", kw: "結びつき", suit: "heart", rank: "2" },
+  H3: { name: "カンパリ", kw: "受容", suit: "heart", rank: "3" },
+  H4: { name: "オレンジリキュール", kw: "本音", suit: "heart", rank: "4" },
+  H5: { name: "アンゴスチュラビターズ", kw: "経験", suit: "heart", rank: "5" },
+  H6: { name: "アマレット", kw: "記憶", suit: "heart", rank: "6" },
+  H7: { name: "コーヒーリキュール", kw: "集中", suit: "heart", rank: "7" },
+  H8: { name: "カカオリキュール", kw: "満足", suit: "heart", rank: "8" },
+  H9: { name: "グリーンミントリキュール", kw: "爽快", suit: "heart", rank: "9" },
+  H10: { name: "カシスリキュール", kw: "余韻", suit: "heart", rank: "10" },
+  HJ: { name: "アペロール", kw: "社交", suit: "heart", rank: "J" },
+  HQ: { name: "マラスキーノリキュール", kw: "和解", suit: "heart", rank: "Q" },
+  HK: { name: "シャルトリューズ", kw: "探究", suit: "heart", rank: "K" },
+  DA: { name: "トニックウォーター", kw: "刺激", suit: "diamond", rank: "A" },
+  D2: { name: "ジンジャーエール", kw: "後押し", suit: "diamond", rank: "2" },
+  D3: { name: "ジンジャービール", kw: "勢い", suit: "diamond", rank: "3" },
+  D4: { name: "炭酸水", kw: "解放", suit: "diamond", rank: "4" },
+  D5: { name: "砂糖", kw: "配慮", suit: "diamond", rank: "5" },
+  D6: { name: "コーラ", kw: "気楽さ", suit: "diamond", rank: "6" },
+  D7: { name: "グレナデンシロップ", kw: "希望", suit: "diamond", rank: "7" },
+  D8: { name: "生クリーム", kw: "安心", suit: "diamond", rank: "8" },
+  D9: { name: "エスプレッソ", kw: "覚醒", suit: "diamond", rank: "9" },
+  D10: { name: "グレープフルーツソーダ", kw: "軽やかさ", suit: "diamond", rank: "10" },
+  DJ: { name: "はちみつ", kw: "いたわり", suit: "diamond", rank: "J" },
+  DQ: { name: "卵白", kw: "やわらぎ", suit: "diamond", rank: "Q" },
+  DK: { name: "オルジェーシロップ", kw: "ぬくもり", suit: "diamond", rank: "K" },
+  CA: { name: "ライム", kw: "方向転換", suit: "club", rank: "A" },
+  C2: { name: "レモン", kw: "決断", suit: "club", rank: "2" },
+  C3: { name: "オレンジ", kw: "明るさ", suit: "club", rank: "3" },
+  C4: { name: "グレープフルーツ", kw: "刷新", suit: "club", rank: "4" },
+  C5: { name: "パイナップル", kw: "高揚", suit: "club", rank: "5" },
+  C6: { name: "桃", kw: "親しみ", suit: "club", rank: "6" },
+  C7: { name: "クランベリー", kw: "境界線", suit: "club", rank: "7" },
+  C8: { name: "ココナッツ", kw: "休息", suit: "club", rank: "8" },
+  C9: { name: "トマト", kw: "安定", suit: "club", rank: "9" },
+  C10: { name: "ミント", kw: "気分転換", suit: "club", rank: "10" },
+  CJ: { name: "塩", kw: "輪郭", suit: "club", rank: "J" },
+  CQ: { name: "オリーブ", kw: "静けさ", suit: "club", rank: "Q" },
+  CK: { name: "きゅうり", kw: "平静", suit: "club", rank: "K" },
 };
 
-// 3-card recipes (order doesn't matter — sorted for lookup)
+// 共有URLで使う id は、並び順を変更しても維持する。
 const RECIPES = [
-  { ids:["SA","C4","D2"],  name:"モスコミュール",
-    reading:"余白 × 勢い × 方向転換\n\n予定が空いたら、気になっていた方へ動いてみる。" },
-  { ids:["S3","D2","D5"],  name:"ダイキリ",
-    reading:"自由 × 方向転換 × 配慮\n\n行き先は自分で選ぶ。伝え方にはひとさじの優しさを。" },
-  { ids:["S6","HA","D2"],  name:"マルガリータ",
-    reading:"大胆さ × 本音 × 方向転換\n\n遠慮していた一言が、流れを変える。" },
-  { ids:["SJ","HA","DA"],  name:"サイドカー",
-    reading:"成熟 × 本音 × 決断\n\n積み重ねた経験を信じて、曖昧なことに答えを出す。" },
-  { ids:["S2","H10","HQ"], name:"ネグローニ",
-    reading:"好奇心 × 受容 × 結びつき\n\n苦手だと思っていた相手にも、知ってみたい面がある。" },
-  { ids:["S9","HQ","D8"],  name:"マンハッタン",
-    reading:"率直さ × 結びつき × 経験\n\n過去に言えなかったことを、今の言葉で伝える。" },
-  { ids:["SQ","HJ","CA"],  name:"アペロール・スプリッツ",
-    reading:"祝福 × 社交 × 解放\n\n何かを成し遂げるまで待たず、今ある喜びを誰かと分け合う。" },
-  { ids:["SA","H6","CJ"],  name:"ホワイト・ルシアン",
-    reading:"余白 × 集中 × 安心\n\n落ち着ける場所で、一つだけ取りかかってみる。" },
-  { ids:["S6","C6","D7"],  name:"テキーラ・サンライズ",
-    reading:"大胆さ × 明るさ × 希望\n\n気分が変わるのを待たず、小さく動いて朝を迎える。" },
-  { ids:["H3","C6","D7"],  name:"ファジーネーブル",
-    reading:"親しみ × 明るさ × 希望\n\n気になっている人に、気軽な一言を送ってみる。" },
-  { ids:["S3","C5","D2"],  name:"キューバ・リブレ",
-    reading:"自由 × 気楽さ × 方向転換\n\n身軽さを活かして、自分らしく流れを変えていく。" },
-  { ids:["S6","C5","D2"],  name:"バタンガ",
-    reading:"大胆さ × 気楽さ × 方向転換\n\n思い切って流れを変える。大胆に、でも気楽に。" },
-  { ids:["S2","C2","D2"],  name:"ジン・トニック",
-    reading:"好奇心 × 刺激 × 方向転換\n\n見知らぬ刺激を受け入れながら、新しい方向へ踏み出す。" },
-  { ids:["S8","D5","D8"],  name:"オールド・ファッションド",
-    reading:"自信 × 配慮 × 経験\n\n積み重ねた経験と、ひとさじの配慮を加えて進む。" },
-  { ids:["S2","CA","DA"],  name:"ジン・ソーダ",
-    reading:"好奇心 × 解放 × 決断\n\n重く考えていたことを手放して、自分の選択を信じる。" },
-  { ids:["SA","C2","DA"],  name:"ウォッカ・トニック",
-    reading:"余白 × 刺激 × 決断\n\n空いたスペースに、ひとつの刺激が答えをくれる。" },
+  { id: "r01", ids: ["SA", "H9"], name: "青い珊瑚礁" },
+  { id: "r02", ids: ["SA", "HA"], name: "ドライ・マティーニ" },
+  { id: "r03", ids: ["SA", "DA"], name: "ジントニック",
+    message: "見知らぬ刺激を受け入れながら、新しい方向へ踏み出す。" },
+  { id: "r04", ids: ["SA", "D4"], name: "ジンソーダ",
+    message: "重く考えていたことを手放して、自分の選択を信じる。" },
+  { id: "r05", ids: ["SA", "C3"], name: "ジン・オレンジ" },
+  { id: "r06", ids: ["S2", "C3"], name: "スクリュードライバー" },
+  { id: "r07", ids: ["S2", "H7"], name: "ブラック・ルシアン" },
+  { id: "r08", ids: ["S2", "C4"], name: "グレイハウンド" },
+  { id: "r09", ids: ["S2", "DA"], name: "ウォッカトニック",
+    message: "空いたスペースに、ひとつの刺激が答えをくれる。" },
+  { id: "r10", ids: ["S2", "D4"], name: "ウォッカソーダ" },
+  { id: "r11", ids: ["S2", "C7"], name: "ケープコッダー" },
+  { id: "r12", ids: ["S2", "H6"], name: "ゴッドマザー" },
+  { id: "r13", ids: ["S2", "HA"], name: "ウォッカ・マティーニ" },
+  { id: "r14", ids: ["S2", "C5"], name: "ウォッカ・パイナップル" },
+  { id: "r15", ids: ["S3", "D6"], name: "ラムコーク" },
+  { id: "r16", ids: ["S4", "D3"], name: "ダーク＆ストーミー" },
+  { id: "r17", ids: ["S4", "C5"], name: "ダークラム・パイナップル" },
+  { id: "r18", ids: ["S5", "D10"], name: "パローマ" },
+  { id: "r19", ids: ["S5", "DA"], name: "テキーラ・トニック" },
+  { id: "r20", ids: ["S5", "D4"], name: "テキーラ・ソーダ" },
+  { id: "r21", ids: ["SQ", "D4"], name: "ハイボール" },
+  { id: "r22", ids: ["SQ", "H6"], name: "ゴッドファーザー" },
+  { id: "r23", ids: ["SQ", "D6"], name: "ウイスキー・コーク" },
+  { id: "r24", ids: ["SQ", "D2"], name: "ウイスキー・ジンジャー" },
+  { id: "r25", ids: ["SJ", "H6"], name: "フレンチ・コネクション" },
+  { id: "r26", ids: ["SJ", "D4"], name: "ブランデー・ソーダ" },
+  { id: "r27", ids: ["SJ", "D2"], name: "ブランデー・ジンジャー" },
+  { id: "r28", ids: ["S7", "D4"], name: "スプリッツァー" },
+  { id: "r29", ids: ["S7", "H10"], name: "キール" },
+  { id: "r30", ids: ["S9", "H10"], name: "キール・ロワイヤル" },
+  { id: "r31", ids: ["S9", "C3"], name: "ミモザ" },
+  { id: "r32", ids: ["S10", "C6"], name: "ベリーニ" },
+  { id: "r33", ids: ["S8", "D6"], name: "カリモーチョ" },
+  { id: "r34", ids: ["H10", "C3"], name: "カシスオレンジ" },
+  { id: "r35", ids: ["H10", "D4"], name: "カシスソーダ" },
+  { id: "r36", ids: ["H10", "C4"], name: "カシス・グレープフルーツ" },
+  { id: "r37", ids: ["H3", "D4"], name: "カンパリソーダ" },
+  { id: "r38", ids: ["H3", "C3"], name: "ガリバルディ" },
+  { id: "r39", ids: ["H3", "DA"], name: "カンパリ・トニック" },
+  { id: "r40", ids: ["H6", "D2"], name: "アマレットジンジャー" },
+  { id: "r41", ids: ["SA", "HA", "CQ"], name: "ダーティー・マティーニ" },
+  { id: "r42", ids: ["SA", "CA", "D5"], name: "ギムレット" },
+  { id: "r43", ids: ["SA", "H3", "H2"], name: "ネグローニ",
+    message: "苦手だと思っていた相手にも、知ってみたい面がある。" },
+  { id: "r44", ids: ["SA", "H3", "HA"], name: "カルディナーレ" },
+  { id: "r45", ids: ["SA", "H2", "HK"], name: "ビジュー" },
+  { id: "r46", ids: ["SA", "H4", "C2"], name: "ホワイトレディ" },
+  { id: "r47", ids: ["SA", "D2", "C2"], name: "ジンバック" },
+  { id: "r48", ids: ["SA", "C2", "DJ"], name: "ビーズニーズ" },
+  { id: "r49", ids: ["SA", "C2", "D5"], name: "ジン・サワー" },
+  { id: "r50", ids: ["SA", "C2", "DK"], name: "アーミー＆ネイビー" },
+  { id: "r51", ids: ["S2", "D3", "CA"], name: "モスコミュール",
+    message: "予定が空いたら、気になっていた方へ動いてみる。" },
+  { id: "r52", ids: ["S2", "C4", "CJ"], name: "ソルティ・ドッグ" },
+  { id: "r53", ids: ["S2", "C9", "C2"], name: "ブラッディ・メアリー" },
+  { id: "r54", ids: ["S2", "H7", "D8"], name: "ホワイト・ルシアン",
+    message: "落ち着ける場所で、一つだけ取りかかってみる。" },
+  { id: "r55", ids: ["S2", "C7", "C4"], name: "シーブリーズ" },
+  { id: "r56", ids: ["S2", "C7", "C5"], name: "ベイブリーズ" },
+  { id: "r57", ids: ["S2", "C7", "C3"], name: "マドラス" },
+  { id: "r58", ids: ["S2", "H4", "CA"], name: "カミカゼ" },
+  { id: "r59", ids: ["S2", "H4", "C2"], name: "バラライカ" },
+  { id: "r60", ids: ["S3", "CA", "D5"], name: "ダイキリ",
+    message: "行き先は自分で選ぶ。伝え方にはひとさじの優しさを。" },
+  { id: "r61", ids: ["S3", "H4", "C2"], name: "XYZ" },
+  { id: "r62", ids: ["S3", "D6", "CA"], name: "キューバ・リブレ",
+    message: "身軽さを活かして、自分らしく流れを変えていく。" },
+  { id: "r63", ids: ["S3", "C5", "C8"], name: "ピニャ・コラーダ" },
+  { id: "r64", ids: ["S5", "H4", "CA"], name: "マルガリータ",
+    message: "遠慮していた一言が、流れを変える。" },
+  { id: "r65", ids: ["S5", "C5", "CA"], name: "マタドール" },
+  { id: "r66", ids: ["S5", "C3", "D7"], name: "テキーラ・サンライズ",
+    message: "気分が変わるのを待たず、小さく動いて朝を迎える。" },
+  { id: "r67", ids: ["S6", "H4", "CA"], name: "メスカル・マルガリータ" },
+  { id: "r68", ids: ["SK", "CA", "D5"], name: "カイピリーニャ" },
+  { id: "r69", ids: ["SQ", "H2", "H5"], name: "マンハッタン",
+    message: "過去に言えなかったことを、今の言葉で伝える。" },
+  { id: "r70", ids: ["SQ", "H5", "D5"], name: "オールドファッションド",
+    message: "積み重ねた経験と、ひとさじの配慮を加えて進む。" },
+  { id: "r71", ids: ["SQ", "C2", "D5"], name: "ウイスキーサワー" },
+  { id: "r72", ids: ["SQ", "H3", "H2"], name: "ブールヴァルディエ" },
+  { id: "r73", ids: ["SQ", "H3", "HA"], name: "オールド・パル" },
+  { id: "r74", ids: ["SQ", "C2", "DJ"], name: "ゴールドラッシュ" },
+  { id: "r75", ids: ["SJ", "H4", "C2"], name: "サイドカー",
+    message: "積み重ねた経験を信じて、曖昧なことに答えを出す。" },
+  { id: "r76", ids: ["SJ", "H8", "D8"], name: "アレキサンダー" },
+  { id: "r77", ids: ["SJ", "C2", "D5"], name: "ブランデー・サワー" },
+  { id: "r78", ids: ["SJ", "D2", "C2"], name: "ホーセズ・ネック" },
+  { id: "r79", ids: ["SJ", "DK", "H5"], name: "ジャパニーズ・カクテル" },
+  { id: "r80", ids: ["S10", "HJ", "D4"], name: "アペロール・スプリッツ",
+    message: "何かを成し遂げるまで待たず、今ある喜びを誰かと分け合う。" },
+  { id: "r81", ids: ["S10", "H3", "H2"], name: "ネグローニ・ズバリアート" },
+  { id: "r82", ids: ["H3", "H2", "D4"], name: "アメリカーノ" },
+  { id: "r83", ids: ["H9", "H8", "D8"], name: "グラスホッパー" },
+  { id: "r84", ids: ["H6", "C2", "D5"], name: "アマレット・サワー" },
 ];
 
 // ════════════════════════════════════════════════
 //  STATE
 // ════════════════════════════════════════════════
 let selectedCards = [];
+let currentResult = null;
 let scanning = false;
 let stream = null;
 let raf = null;
@@ -564,35 +623,20 @@ const COOLDOWN = 2500;
 // ════════════════════════════════════════════════
 //  RECIPE LOOKUP
 // ════════════════════════════════════════════════
-function findRecipe(ids) {
-  if (ids.length < 3) return null;
-  const sorted = [...ids].sort().join(',');
-
-  // Exact 3-card match
-  for (const r of RECIPES) {
-    if ([...r.ids].sort().join(',') === sorted) return r;
-  }
-
-  // Joker wildcard: replace joker with any ingredient that completes a recipe
-  const hasJoker = ids.some(id => id.startsWith('JK'));
-  if (hasJoker) {
-    const nonJoker = ids.filter(id => !id.startsWith('JK'));
-    for (const r of RECIPES) {
-      if (nonJoker.every(id => r.ids.includes(id))) {
-        return {
-          name: r.name + ' ★',
-          reading: '運命の一枚が加わり、流れが動き出す。\n\n' + r.reading
-        };
-      }
-    }
-  }
-  return null;
+function findMatchingRecipes(ids) {
+  return RECIPES.filter(recipe => recipe.ids.every(id => ids.includes(id)));
 }
 
-function buildOriginalReading(ids) {
+function buildReading(ids, recipe) {
+  if (recipe?.message) {
+    const keywords = recipe.ids.map(id => CARDS[id].kw).join(' × ');
+    return keywords + '\n\n' + recipe.message;
+  }
+
   const lines = ids.map(id => `${CARDS[id].kw} ― ${CARDS[id].name}`).join('\n');
   const names = ids.map(id => CARDS[id].name).join('と');
-  return lines + '\n\n' + names + 'が出会う、あなただけのカクテル。\n3つのキーワードが、今の問いに答えを示しています。';
+  const combination = recipe ? recipe.name + 'ができました。' : names + 'で作る、あなただけのカクテル。';
+  return lines + '\n\n' + combination + '\n' + ids.length + 'つのキーワードが、今の問いに答えを示しています。';
 }
 
 // ════════════════════════════════════════════════
@@ -641,18 +685,23 @@ async function toggleCamera() {
 }
 
 async function startCamera() {
+  if (selectedCards.length >= 3) return;
+  const scanButton = document.getElementById('scan-btn');
+  scanButton.disabled = true;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }
     });
     document.getElementById('video').srcObject = stream;
     document.getElementById('cam-wrap').classList.add('show');
-    document.getElementById('scan-btn').textContent = '⏹ スキャン停止';
+    scanButton.textContent = '⏹ スキャン停止';
     setStatus('QRコードを読み取り中…', true);
     scanning = true;
     raf = requestAnimationFrame(scanLoop);
   } catch (e) {
     alert('カメラへのアクセスを許可してください。\n※HTTPS接続が必要です（localhost は OK）');
+  } finally {
+    scanButton.disabled = selectedCards.length >= 3;
   }
 }
 
@@ -683,13 +732,14 @@ function scanLoop() {
     const raw = qr.data.trim();
     // Accept "COCKTAIL:SA" or plain "SA"
     const id = raw.startsWith('COCKTAIL:') ? raw.slice(9) : raw;
-    if (CARDS[id]) handleScanned(id);
+    handleScanned(id);
   }
 
-  raf = requestAnimationFrame(scanLoop);
+  if (scanning) raf = requestAnimationFrame(scanLoop);
 }
 
 function handleScanned(id) {
+  if (!Object.hasOwn(CARDS, id)) return;
   const now = Date.now();
   if ((cooldowns[id] || 0) + COOLDOWN > now) return;
   if (selectedCards.includes(id)) return;
@@ -699,7 +749,10 @@ function handleScanned(id) {
   selectedCards.push(id);
   placeCard(selectedCards.length - 1, id);
 
-  if (selectedCards.length >= 3) stopCamera();
+  if (selectedCards.length >= 3) {
+    stopCamera();
+    document.getElementById('scan-btn').disabled = true;
+  }
 
   document.getElementById('brew-btn').disabled = false;
   document.getElementById('reset-btn').style.display = 'block';
@@ -724,10 +777,15 @@ function updateStatus() {
 //  RESULT
 // ════════════════════════════════════════════════
 function showResult() {
-  const recipe = findRecipe(selectedCards);
+  if (selectedCards.length === 0) return;
+  const ids = [...selectedCards];
+  const candidates = findMatchingRecipes(ids);
+  const recipe = candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : null;
+  currentResult = { ids, recipe };
+
   const isKnown = !!recipe;
   const name    = isKnown ? recipe.name : 'カクテル';
-  const reading = isKnown ? recipe.reading : buildOriginalReading(selectedCards);
+  const reading = buildReading(ids, recipe);
 
   document.getElementById('res-eyebrow').textContent = isKnown ? 'Your Cocktail' : 'Original Cocktail';
   document.getElementById('res-name').textContent = name;
@@ -743,9 +801,11 @@ function closeModal() {
 }
 
 function shareResult() {
+  if (!currentResult) return;
   const url = new URL(window.location.href);
   url.search = '';
-  url.searchParams.set('s', selectedCards.join(','));
+  url.searchParams.set('s', currentResult.ids.join(','));
+  url.searchParams.set('r', currentResult.recipe?.id ?? 'none');
   const shareUrl = url.toString();
 
   if (navigator.share) {
@@ -775,7 +835,10 @@ function showShareBox(url) {
 //  RESET
 // ════════════════════════════════════════════════
 function resetAll() {
+  if (selectedCards.length === 3) document.getElementById('scan-btn').disabled = false;
+  for (const id of selectedCards) delete cooldowns[id];
   selectedCards = [];
+  currentResult = null;
   for (let i = 0; i < 3; i++) {
     const s = document.getElementById('slot-' + i);
     s.classList.add('empty');
@@ -797,22 +860,35 @@ function goToOracle() {
 function initShareView() {
   const params = new URLSearchParams(window.location.search);
   const s = params.get('s');
-  if (!s) return;
-
-  const ids = s.split(',').filter(id => CARDS[id]);
-  if (ids.length === 0) return;
+  if (s === null) return false;
 
   document.getElementById('main-view').classList.add('hidden');
   document.getElementById('share-view').classList.remove('hidden');
 
-  const recipe  = findRecipe(ids);
+  const ids = s.split(',');
+  const recipeId = params.get('r');
+  const validHand = ids.length <= 3 && new Set(ids).size === ids.length &&
+    ids.every(id => Object.hasOwn(CARDS, id));
+  const recipe = validHand && recipeId !== 'none'
+    ? findMatchingRecipes(ids).find(candidate => candidate.id === recipeId)
+    : null;
+
+  if (!validHand || (recipeId !== 'none' && !recipe)) {
+    document.getElementById('gift-name').textContent = 'リンクを開けません';
+    document.getElementById('gift-reading').textContent = recipeId === null
+      ? 'このリンクは旧材料版のものです。新材料版から共有したリンクを開いてください。'
+      : '共有リンクが正しいか確認してください。';
+    return true;
+  }
+
   const name    = recipe ? recipe.name : 'カクテル';
-  const reading = recipe ? recipe.reading : buildOriginalReading(ids);
+  const reading = buildReading(ids, recipe);
 
   document.getElementById('gift-name').textContent = name;
   document.getElementById('gift-reading').textContent = reading;
   document.getElementById('gift-cards').innerHTML =
     ids.map(id => `<div class="gift-mini">${cardHTML(id)}</div>`).join('');
+  return true;
 }
 
 // ════════════════════════════════════════════════
@@ -821,7 +897,7 @@ function initShareView() {
 function initDemo() {
   const p = new URLSearchParams(window.location.search);
   if (p.get('demo') !== '1') return;
-  const testCards = ['SA', 'C4', 'D2'];
+  const testCards = ['S2', 'D3', 'CA'];
   testCards.forEach((id, i) => {
     setTimeout(() => handleScanned(id), 600 + i * 700);
   });
@@ -831,8 +907,7 @@ function initDemo() {
 //  INIT
 // ════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', () => {
-  initShareView();
-  initDemo();
+  if (!initShareView()) initDemo();
 });
 </script>
 </body>
