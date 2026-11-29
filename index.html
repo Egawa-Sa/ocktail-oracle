@@ -617,8 +617,10 @@ let currentResult = null;
 let scanning = false;
 let stream = null;
 let raf = null;
+let lastScanAt = -Infinity;
 const cooldowns = {};
 const COOLDOWN = 2500;
+const SCAN_INTERVAL = 120;
 
 // ════════════════════════════════════════════════
 //  RECIPE LOOKUP
@@ -684,11 +686,31 @@ async function toggleCamera() {
   scanning ? stopCamera() : await startCamera();
 }
 
+async function loadQrDecoder() {
+  if (typeof jsQR === 'function') return true;
+
+  const script = document.createElement('script');
+  script.src = 'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js';
+  return new Promise(resolve => {
+    script.onload = () => resolve(typeof jsQR === 'function');
+    script.onerror = () => {
+      script.remove();
+      resolve(false);
+    };
+    document.head.appendChild(script);
+  });
+}
+
 async function startCamera() {
   if (selectedCards.length >= 3) return;
   const scanButton = document.getElementById('scan-btn');
   scanButton.disabled = true;
   try {
+    if (typeof jsQR !== 'function') setStatus('QR読み取り機能を読み込み中…', true);
+    if (!await loadQrDecoder()) {
+      setStatus('QR読み取り機能を読み込めません。通信状況を確認して、もう一度お試しください。');
+      return;
+    }
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }
     });
@@ -697,6 +719,7 @@ async function startCamera() {
     scanButton.textContent = '⏹ スキャン停止';
     setStatus('QRコードを読み取り中…', true);
     scanning = true;
+    lastScanAt = -Infinity;
     raf = requestAnimationFrame(scanLoop);
   } catch (e) {
     alert('カメラへのアクセスを許可してください。\n※HTTPS接続が必要です（localhost は OK）');
@@ -714,32 +737,59 @@ function stopCamera() {
   updateStatus();
 }
 
-function scanLoop() {
+function readQrFrame(video, canvas, context, left, top, width, height, scale = 1) {
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  context.imageSmoothingEnabled = false;
+  context.drawImage(video, left, top, width, height, 0, 0, canvas.width, canvas.height);
+  const image = context.getImageData(0, 0, canvas.width, canvas.height);
+  return jsQR(image.data, image.width, image.height);
+}
+
+function readCardId(qr) {
+  if (!qr) return null;
+  const raw = qr.data.trim();
+  const id = raw.startsWith('COCKTAIL:') ? raw.slice(9) : raw;
+  return Object.prototype.hasOwnProperty.call(CARDS, id) ? id : null;
+}
+
+function scanLoop(timestamp) {
   if (!scanning) return;
   const video = document.getElementById('video');
+  const width = video.videoWidth;
+  const height = video.videoHeight;
+  if (video.readyState < 2 || !width || !height || timestamp - lastScanAt < SCAN_INTERVAL) {
+    raf = requestAnimationFrame(scanLoop);
+    return;
+  }
+  lastScanAt = timestamp;
+
   const canvas = document.getElementById('qr-canvas');
-  if (video.readyState < 2) { raf = requestAnimationFrame(scanLoop); return; }
-
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(video, 0, 0);
-
-  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const qr = jsQR(img.data, img.width, img.height);
-
-  if (qr) {
-    const raw = qr.data.trim();
-    // Accept "COCKTAIL:SA" or plain "SA"
-    const id = raw.startsWith('COCKTAIL:') ? raw.slice(9) : raw;
-    handleScanned(id);
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  try {
+    const full = readQrFrame(video, canvas, context, 0, 0, width, height);
+    let id = readCardId(full);
+    let center = null;
+    if (!id || selectedCards.includes(id)) {
+      const size = Math.max(1, Math.round(Math.min(width, height) * 0.6));
+      const left = Math.floor((width - size) / 2);
+      const top = Math.floor((height - size) / 2);
+      center = readQrFrame(video, canvas, context, left, top, size, size, size < 480 ? 2 : 1);
+      id = readCardId(center) || id;
+    }
+    if (id) handleScanned(id);
+    else if (full || center) setStatus('材料カードのQRを枠に合わせてください。', true);
+  } catch (error) {
+    stopCamera();
+    setStatus('QRの読み取りを続けられませんでした。ページを開き直してお試しください。');
+    console.error(error);
   }
 
   if (scanning) raf = requestAnimationFrame(scanLoop);
 }
 
 function handleScanned(id) {
-  if (!Object.hasOwn(CARDS, id)) return;
+  if (!Object.prototype.hasOwnProperty.call(CARDS, id)) return;
   const now = Date.now();
   if ((cooldowns[id] || 0) + COOLDOWN > now) return;
   if (selectedCards.includes(id)) return;
@@ -868,7 +918,7 @@ function initShareView() {
   const ids = s.split(',');
   const recipeId = params.get('r');
   const validHand = ids.length <= 3 && new Set(ids).size === ids.length &&
-    ids.every(id => Object.hasOwn(CARDS, id));
+    ids.every(id => Object.prototype.hasOwnProperty.call(CARDS, id));
   const recipe = validHand && recipeId !== 'none'
     ? findMatchingRecipes(ids).find(candidate => candidate.id === recipeId)
     : null;
